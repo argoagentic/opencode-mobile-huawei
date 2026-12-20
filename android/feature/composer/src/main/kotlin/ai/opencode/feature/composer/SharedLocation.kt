@@ -31,6 +31,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -420,18 +421,27 @@ private object LiveLocation {
     private suspend fun reverseGeocode(context: Context, fix: Location): Address? {
         if (!Geocoder.isPresent()) return null
         return withTimeoutOrNull(geocodeTimeout) {
-            suspendCancellableCoroutine { continuation ->
-                runCatching {
-                    Geocoder(context).getFromLocation(fix.latitude, fix.longitude, 1, object : Geocoder.GeocodeListener {
-                        override fun onGeocode(addresses: MutableList<Address>) {
-                            if (continuation.isActive) continuation.resume(addresses.firstOrNull())
-                        }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                suspendCancellableCoroutine { continuation ->
+                    runCatching {
+                        Geocoder(context).getFromLocation(fix.latitude, fix.longitude, 1, object : Geocoder.GeocodeListener {
+                            override fun onGeocode(addresses: MutableList<Address>) {
+                                if (continuation.isActive) continuation.resume(addresses.firstOrNull())
+                            }
 
-                        override fun onError(errorMessage: String?) {
-                            if (continuation.isActive) continuation.resume(null)
-                        }
-                    })
-                }.onFailure { if (continuation.isActive) continuation.resume(null) }
+                            override fun onError(errorMessage: String?) {
+                                if (continuation.isActive) continuation.resume(null)
+                            }
+                        })
+                    }.onFailure { if (continuation.isActive) continuation.resume(null) }
+                }
+            } else {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        @Suppress("DEPRECATION")
+                        Geocoder(context).getFromLocation(fix.latitude, fix.longitude, 1)?.firstOrNull()
+                    }.getOrNull()
+                }
             }
         }
     }

@@ -71,7 +71,7 @@ It reads `opencode-mobile/release/*` from AWS Secrets Manager, step by step
 ## Google Play
 
 - Account Anomaly Innovations, Inc. (`5599481792709483137`), app **OpenCode**
-  `ai.opencode.mobilecode` (same ID as iOS), Play Console app id `4973267939382667246`.
+  `ai.opencode.mobilecode`, Play Console app id `4973267939382667246`.
 - Play App Signing holds the app signing key. CI signs uploads with the **upload key** (see
   Credentials). If it's lost or leaks, request an upload key reset in Play Console
   (App integrity → App signing) with a new key's certificate; nothing else changes.
@@ -85,7 +85,7 @@ It reads `opencode-mobile/release/*` from AWS Secrets Manager, step by step
   Testers opt in once at https://play.google.com/apps/internaltest/4698009188042349382, then
   install OpenCode from Play. Add people by editing that list in Play Console (Testing →
   Internal testing → Testers).
-- Internal testing has no Google review. Closed or open testing (like iOS's External group)
+- Internal testing has no Google review. Closed or open testing
   needs the store listing, content rating, data safety form and privacy policy first.
 - Open testing: in Play Console (Testing → Open testing) choose the countries and set up the
   testers page, finish the items above, then `gh variable set PLAY_OPEN_TESTING -e release --body true`.

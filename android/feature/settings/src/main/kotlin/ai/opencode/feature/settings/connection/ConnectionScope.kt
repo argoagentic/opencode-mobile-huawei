@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.lifecycle.Lifecycle
@@ -166,8 +170,9 @@ internal class ConnectionScopeRenderer {
     var highContrast = false
 
     private val raster = ConnectionTraceRaster()
-    private val shader = RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT)
-    private val brush = ShaderBrush(shader)
+    private val shader: Shader? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT) else null
+    private val brush: ShaderBrush? = shader?.let { ShaderBrush(it) }
     private var grid: DotScopeGrid? = null
     /** Two fields, alternated per frame, so the render thread never reads one being written. */
     private var fields: List<Pair<Bitmap, BitmapShader>> = emptyList()
@@ -191,22 +196,22 @@ internal class ConnectionScopeRenderer {
         if (next != grid) {
             grid = next
             pixels = IntArray(next.count)
-            fields = List(2) {
-                val bitmap = Bitmap.createBitmap(next.columns, next.rows, Bitmap.Config.ARGB_8888)
-                bitmap to BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                    filterMode = BitmapShader.FILTER_MODE_NEAREST
-                }
-            }
+            fields = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) fieldsFor(next) else emptyList()
             frameIndex = 0
         }
         return grid
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun fieldsFor(grid: DotScopeGrid): List<Pair<Bitmap, BitmapShader>> = List(2) {
+        val bitmap = Bitmap.createBitmap(grid.columns, grid.rows, Bitmap.Config.ARGB_8888)
+        bitmap to BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            filterMode = BitmapShader.FILTER_MODE_NEAREST
+        }
+    }
+
     fun draw(scope: DrawScope, monitor: ConnectionMonitor) {
         val grid = prepareGrid(scope) ?: return
-        if (fields.isEmpty()) return
-        val (bitmap, fieldShader) = fields[frameIndex]
-        frameIndex = (frameIndex + 1) % fields.size
 
         val now = monitor.now()
         val elapsed = min(0.1, now - (lastFrame ?: now))
@@ -225,19 +230,58 @@ internal class ConnectionScopeRenderer {
         }
 
         raster.render(monitor.health, grid, now, elapsed, isStill, highContrast, pixels)
-        bitmap.setPixels(pixels, 0, grid.columns, 0, 0, grid.columns, grid.rows)
-        shader.setInputShader("field", fieldShader)
-
         val (main, mainCore) = trace!!
-        shader.setFloatUniform("grid", grid.pitch, grid.columns.toFloat(), grid.rows.toFloat(), grid.scale)
-        shader.setFloatUniform("origin", grid.originX, grid.originY, grid.width, grid.height)
-        shader.setFloatUniform("state", if (isDark) 1f else 0f, if (highContrast) 1.3f else 1f, FIELD_SCALE, 0f)
-        shader.setFloatUniform("window", windowInset, windowFade, windowInset, cornerRadius)
-        shader.setFloatUniform("mainTint", main.r, main.g, main.b, main.a)
-        shader.setFloatUniform("mainCore", mainCore.r, mainCore.g, mainCore.b, mainCore.a)
-        shader.setFloatUniform("alertTint", palette.alert.r, palette.alert.g, palette.alert.b, palette.alert.a)
-        shader.setFloatUniform("alertCore", palette.alertCore.r, palette.alertCore.g, palette.alertCore.b, palette.alertCore.a)
-        scope.drawRect(brush)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val runtime = shader as? RuntimeShader ?: return
+            val brush = brush ?: return
+            if (fields.isEmpty()) return
+            val (bitmap, fieldShader) = fields[frameIndex]
+            frameIndex = (frameIndex + 1) % fields.size
+            bitmap.setPixels(pixels, 0, grid.columns, 0, 0, grid.columns, grid.rows)
+            runtime.setInputShader("field", fieldShader)
+            runtime.setFloatUniform("grid", grid.pitch, grid.columns.toFloat(), grid.rows.toFloat(), grid.scale)
+            runtime.setFloatUniform("origin", grid.originX, grid.originY, grid.width, grid.height)
+            runtime.setFloatUniform("state", if (isDark) 1f else 0f, if (highContrast) 1.3f else 1f, FIELD_SCALE, 0f)
+            runtime.setFloatUniform("window", windowInset, windowFade, windowInset, cornerRadius)
+            runtime.setFloatUniform("mainTint", main.r, main.g, main.b, main.a)
+            runtime.setFloatUniform("mainCore", mainCore.r, mainCore.g, mainCore.b, mainCore.a)
+            runtime.setFloatUniform("alertTint", palette.alert.r, palette.alert.g, palette.alert.b, palette.alert.a)
+            runtime.setFloatUniform("alertCore", palette.alertCore.r, palette.alertCore.g, palette.alertCore.b, palette.alertCore.a)
+            scope.drawRect(brush)
+        } else {
+            drawDots(scope, grid, palette, main, mainCore)
+        }
+    }
+
+    private fun drawDots(scope: DrawScope, grid: DotScopeGrid, palette: ScopePalette, mainColor: ScopeColor, mainCore: ScopeColor) {
+        for (row in 0 until grid.rows) {
+            for (col in 0 until grid.columns) {
+                val argb = pixels[row * grid.columns + col]
+                val alertV = ((argb shr 16) and 0xFF) / 255f * FIELD_SCALE
+                val mainV = ((argb shr 8) and 0xFF) / 255f * FIELD_SCALE
+                val fresh = (argb and 0xFF) / 255f
+                val v = min(1f, max(alertV, mainV))
+                if (v <= 0.01f) continue
+                val isAlert = alertV > mainV
+                val base = if (isAlert) palette.alert else mainColor
+                val core = if (isAlert) palette.alertCore else mainCore
+                val mix = min(1f, v * (0.35f + 0.65f * fresh))
+                val alpha = min(1f, 0.18f + v * 0.82f) * base.a
+                scope.drawCircle(
+                    color = Color(
+                        red = base.r + (core.r - base.r) * mix,
+                        green = base.g + (core.g - base.g) * mix,
+                        blue = base.b + (core.b - base.b) * mix,
+                        alpha = alpha,
+                    ),
+                    radius = grid.pitch * (0.22f + 0.15f * min(1f, v)),
+                    center = Offset(
+                        x = grid.originX + (col + 0.5f) * grid.pitch,
+                        y = grid.originY + (row + 0.5f) * grid.pitch,
+                    ),
+                )
+            }
+        }
     }
 }
 

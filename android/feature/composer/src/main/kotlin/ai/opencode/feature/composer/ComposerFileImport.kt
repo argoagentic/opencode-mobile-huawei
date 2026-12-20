@@ -12,6 +12,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
@@ -173,7 +174,13 @@ object ComposerUriStaging {
             throw error
         }
         val declared = resolver.getType(source)?.takeIf { it != "application/octet-stream" }
-        val head = runCatching { destination.inputStream().use { it.readNBytes(4096) } }.getOrDefault(ByteArray(0))
+        val head = runCatching {
+            destination.inputStream().use { input ->
+                val buffer = ByteArray(4096)
+                val read = input.read(buffer).coerceAtLeast(0)
+                if (read == 0) ByteArray(0) else buffer.copyOf(read)
+            }
+        }.getOrDefault(ByteArray(0))
         return ComposerStagedFile(
             id = id,
             name = fileName,
@@ -193,10 +200,25 @@ object ComposerPickers {
      * The system photo picker, up to [maxItems]. Videos upload as files, so they appear only
      * when the server takes uploads ([includesVideos]). Needs no storage permission.
      */
-    fun photosIntent(maxItems: Int = AttachmentPickerButton.MAX_PHOTO_SELECTION, includesVideos: Boolean): Intent {
-        val intent = Intent(MediaStore.ACTION_PICK_IMAGES)
-        if (maxItems > 1) intent.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxItems)
-        if (!includesVideos) intent.type = "image/*"
+    fun photosIntent(
+        maxItems: Int = AttachmentPickerButton.MAX_PHOTO_SELECTION,
+        includesVideos: Boolean,
+        context: Context = dependency(AppContext),
+    ): Intent {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val picker = Intent(MediaStore.ACTION_PICK_IMAGES)
+            if (maxItems > 1) picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxItems)
+            if (!includesVideos) picker.type = "image/*"
+            if (picker.resolveActivity(context.packageManager) != null) return picker
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+        if (includesVideos) {
+            intent.type = "*/*"
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+        } else {
+            intent.type = "image/*"
+        }
+        if (maxItems > 1) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         return intent
     }
 

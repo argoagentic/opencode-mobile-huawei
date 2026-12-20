@@ -5,6 +5,8 @@ import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.transcript.TranscriptTunables
 import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -167,21 +169,33 @@ fun AgentMessageRevealLight(light: Double, corners: UserSurfaceCorners = UserSur
 
 /** The reveal light's shader, drawn into a surface's own bounds (shared by [AgentMessageRevealLight] and the bubble fill). */
 internal class AgentRevealGlow {
-    private val shader = RuntimeShader(AGENT_REVEAL_GLOW_AGSL)
-    private val brush = ShaderBrush(shader)
+    private val shader = AgentRevealGlowShader()
 
     fun DrawScope.draw(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
         if (light <= 1e-4) return
+        with(shader) { draw(light, corners, dark) }
+    }
+}
+
+private class AgentRevealGlowShader {
+    private val shader: Shader? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(AGENT_REVEAL_GLOW_AGSL) else null
+    private val brush: ShaderBrush? = shader?.let { ShaderBrush(it) }
+
+    fun DrawScope.draw(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val runtime = shader as? RuntimeShader ?: return
+        val brush = brush ?: return
         val (lift, glow) = AgentMessageReveal.colors(dark)
         val full = TranscriptMetrics.bubbleCornerRadius.value
         val tight = UserMessageRun.tightRadius.value
-        shader.setFloatUniform("size", size.width, size.height)
-        shader.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
-        shader.setFloatUniform("density", density)
-        shader.setColorUniform("liftIn", lift.toArgb())
-        shader.setColorUniform("glowIn", glow.toArgb())
-        shader.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
-        shader.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
+        runtime.setFloatUniform("size", size.width, size.height)
+        runtime.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
+        runtime.setFloatUniform("density", density)
+        runtime.setColorUniform("liftIn", lift.toArgb())
+        runtime.setColorUniform("glowIn", glow.toArgb())
+        runtime.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
+        runtime.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
         drawRect(brush)
     }
 }

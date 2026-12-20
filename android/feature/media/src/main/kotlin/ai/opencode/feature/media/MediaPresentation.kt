@@ -1556,14 +1556,7 @@ private fun StatusBarEffect(controller: MediaViewerController) {
  */
 @Composable
 internal fun MediaBackHandler(enabled: Boolean, onBack: () -> Unit) {
-    val activity = LocalContext.current.findActivity() ?: return
-    val currentOnBack by rememberUpdatedState(onBack)
-    DisposableEffect(activity, enabled) {
-        if (!enabled) return@DisposableEffect onDispose { }
-        val callback = OnBackInvokedCallback { currentOnBack() }
-        activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
-        onDispose { activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback) }
-    }
+    ActivityBackCallback(enabled = enabled, priority = BackCallbackPriority.Overlay, onBack = onBack)
 }
 
 /**
@@ -1579,6 +1572,10 @@ internal fun MediaPredictiveBackHandler(
     onCancelled: () -> Unit,
     onInvoked: () -> Unit,
 ) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        ActivityBackCallback(enabled = enabled, priority = BackCallbackPriority.Overlay, onBack = onInvoked)
+        return
+    }
     val activity = LocalContext.current.findActivity() ?: return
     val currentOnStarted by rememberUpdatedState(onStarted)
     val currentOnProgressed by rememberUpdatedState(onProgressed)

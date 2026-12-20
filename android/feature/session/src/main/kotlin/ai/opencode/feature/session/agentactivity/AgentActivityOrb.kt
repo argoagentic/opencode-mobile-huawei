@@ -1,5 +1,10 @@
 package ai.opencode.feature.session.agentactivity
 
+import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
@@ -196,22 +201,82 @@ object AgentActivityOrb {
      */
     fun DrawScope.drawOrb(field: GyroField?, cells: List<GyroCell> = GyroCell.seven, dark: Boolean) {
         field ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val box = min(size.width, size.height)
+            val sizeDp = box / density
+            val m = margin(sizeDp) * density
+            val side = box + 2 * m
+            val packed = pack(field, cells, area = side, size = sizeDp, density = density, dark = dark, out = scratch)
+            val shader = AgentActivityShaders.orbShader as? RuntimeShader ?: return
+            shader.setFloatUniform("header0", packed.header0)
+            shader.setFloatUniform("header1", packed.header1)
+            shader.setFloatUniform("glowRGB", packed.glowRGB)
+            shader.setFloatUniform("neutral", packed.neutral)
+            shader.setFloatUniform("neutralCore", packed.neutralCore)
+            shader.setFloatUniform("accent", packed.accent)
+            shader.setFloatUniform("accentCore", packed.accentCore)
+            shader.setFloatUniform("cells", packed.cells)
+            translate((size.width - box) / 2 - m, (size.height - box) / 2 - m) {
+                drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, side, side, AgentActivityShaders.orbPaint) }
+            }
+        } else {
+            drawOrbFallback(field, cells, dark)
+        }
+    }
+
+    private fun DrawScope.drawOrbFallback(field: GyroField, cells: List<GyroCell>, dark: Boolean) {
         val box = min(size.width, size.height)
+        if (box <= 0f) return
         val sizeDp = box / density
         val m = margin(sizeDp) * density
         val side = box + 2 * m
         val packed = pack(field, cells, area = side, size = sizeDp, density = density, dark = dark, out = scratch)
-        val shader = AgentActivityShaders.orbShader
-        shader.setFloatUniform("header0", packed.header0)
-        shader.setFloatUniform("header1", packed.header1)
-        shader.setFloatUniform("glowRGB", packed.glowRGB)
-        shader.setFloatUniform("neutral", packed.neutral)
-        shader.setFloatUniform("neutralCore", packed.neutralCore)
-        shader.setFloatUniform("accent", packed.accent)
-        shader.setFloatUniform("accentCore", packed.accentCore)
-        shader.setFloatUniform("cells", packed.cells)
+        val origin = packed.header0[0]
+        val pitch = packed.header0[2]
+        val glow = packed.glowRGB
+        val neutral = packed.neutral
+        val neutralCore = packed.neutralCore
+        val accent = packed.accent
+        val accentCore = packed.accentCore
+        val glowAmount = packed.header1[0]
+        val glowPeak = packed.header1[1]
         translate((size.width - box) / 2 - m, (size.height - box) / 2 - m) {
-            drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, side, side, AgentActivityShaders.orbPaint) }
+            val centre = Offset(origin + 3.5f * pitch, origin + 3.5f * pitch)
+            if (glowAmount > 1e-3f) {
+                val alpha = (glowAmount * glowPeak * 0.9f).coerceIn(0f, 1f)
+                val radius = pitch * 4.5f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(glow[0].coerceIn(0f, 1f), glow[1].coerceIn(0f, 1f), glow[2].coerceIn(0f, 1f), alpha), Color.Transparent),
+                        center = centre,
+                        radius = radius,
+                    ),
+                    radius = radius,
+                    center = centre,
+                )
+            }
+            for (i in 0 until 49) {
+                val base = i * 4
+                val dotSize = packed.cells[base + 3]
+                val p = packed.cells[base].coerceIn(0f, 1f)
+                if (dotSize <= 0f || p <= 0.003f) continue
+                val fresh = packed.cells[base + 1].coerceIn(0f, 1f)
+                val dotAccent = packed.cells[base + 2].coerceIn(0f, 1f)
+                val col = i % 7
+                val row = i / 7
+                val core = (p * p * 1.1f).coerceIn(0f, 0.9f) * (0.3f + 0.7f * fresh)
+                fun channel(axis: Int): Float {
+                    val n = neutral[axis] + (neutralCore[axis] - neutral[axis]) * core
+                    val a = accent[axis] + (accentCore[axis] - accent[axis]) * core
+                    return (n + (a - n) * dotAccent).coerceIn(0f, 1f)
+                }
+                val alpha = (0.18f + 0.82f * p).coerceIn(0f, 1f)
+                drawCircle(
+                    color = Color(channel(0), channel(1), channel(2), alpha),
+                    radius = (0.24f + 0.22f * p) * pitch * dotSize,
+                    center = Offset(origin + (col + 0.5f) * pitch, origin + (row + 0.5f) * pitch),
+                )
+            }
         }
     }
 }

@@ -3,11 +3,15 @@ package ai.opencode.feature.drawer.catchup
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.OpenCodeTheme
 import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +42,10 @@ import kotlin.math.min
  */
 @Composable
 fun CatchUpDriftFieldView(isFinished: Boolean, modifier: Modifier = Modifier) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Box(modifier.clearAndSetSemantics {})
+        return
+    }
     val isStill = rememberReduceMotion() || rememberTouchExplorationEnabled()
     val isDark = OpenCodeTheme.colors.isDark
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -104,7 +112,8 @@ internal fun rememberTouchExplorationEnabled(): Boolean {
 }
 /** Owns the shader and its uniforms. */
 internal class CatchUpDriftRenderer {
-    private val shader = RuntimeShader(SHADER)
+    private val shader: Shader? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(SHADER) else null
     private val startTime = clock()
 
     fun update(
@@ -118,7 +127,27 @@ internal class CatchUpDriftRenderer {
         isDark: Boolean,
         safeTopPx: Float,
         safeBottomPx: Float,
-    ): RuntimeShader? {
+    ): Shader? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return updateApi33(widthPx, heightPx, scale, now, finishStart, isFinished, isStill, isDark, safeTopPx, safeBottomPx)
+        }
+        return null
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun updateApi33(
+        widthPx: Float,
+        heightPx: Float,
+        scale: Float,
+        now: Double,
+        finishStart: Double?,
+        isFinished: Boolean,
+        isStill: Boolean,
+        isDark: Boolean,
+        safeTopPx: Float,
+        safeBottomPx: Float,
+    ): Shader? {
+        val runtime = shader as? RuntimeShader ?: return null
         if (widthPx < 1 || heightPx < 1 || scale <= 0) return null
         val widthPt = widthPx / scale
         val heightPt = heightPx / scale
@@ -156,15 +185,15 @@ internal class CatchUpDriftRenderer {
         val centreY = (stageTop + stageBottom) * 0.5f
 
         val palette = if (isDark) DARK else LIGHT
-        shader.setFloatUniform("grid", PITCH_PT * scale, cols, rows, scale)
-        shader.setFloatUniform("origin", originXPt * scale, originYPt * scale, heightPx, if (isDark) 1f else 0f)
-        shader.setFloatUniform("look", time, level, swell, finishTime)
-        shader.setFloatUniform("centre", centreX, centreY, 82f, 42f)
-        shader.setFloatUniform("you", palette[0], palette[1], palette[2], 1f)
-        shader.setFloatUniform("youCore", palette[3], palette[4], palette[5], 1f)
-        shader.setFloatUniform("agent", palette[6], palette[7], palette[8], 1f)
-        shader.setFloatUniform("agentCore", palette[9], palette[10], palette[11], 1f)
-        return shader
+        runtime.setFloatUniform("grid", PITCH_PT * scale, cols, rows, scale)
+        runtime.setFloatUniform("origin", originXPt * scale, originYPt * scale, heightPx, if (isDark) 1f else 0f)
+        runtime.setFloatUniform("look", time, level, swell, finishTime)
+        runtime.setFloatUniform("centre", centreX, centreY, 82f, 42f)
+        runtime.setFloatUniform("you", palette[0], palette[1], palette[2], 1f)
+        runtime.setFloatUniform("youCore", palette[3], palette[4], palette[5], 1f)
+        runtime.setFloatUniform("agent", palette[6], palette[7], palette[8], 1f)
+        runtime.setFloatUniform("agentCore", palette[9], palette[10], palette[11], 1f)
+        return runtime
     }
 
     companion object {

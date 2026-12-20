@@ -9,12 +9,13 @@ import ai.opencode.core.ui.OpenCodeTheme
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import androidx.core.graphics.createBitmap
-import android.graphics.BitmapShader
 import android.graphics.ColorSpace
 import android.graphics.RuntimeShader
-import android.graphics.Shader
+import android.os.Build
 import android.util.Half
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,7 +89,11 @@ fun DotScopeView(
     val isDark = OpenCodeTheme.colors.isDark
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isCovered = LocalDotScopeCovered.current
-    val scope = remember { DotScopeRenderer.make() } ?: return
+    val scope = remember { DotScopeRenderer.make() }
+    if (scope == null) {
+        Box(modifier.clearAndSetSemantics {})
+        return
+    }
     val density = LocalDensity.current.density
     var size by remember { mutableStateOf(IntSize.Zero) }
     var frame by remember { mutableIntStateOf(0) }
@@ -165,7 +170,7 @@ object DotScopePalette {
  * packing run on Default. The mutex covers both, so frames never advance the simulation or reuse
  * its buffer concurrently.
  */
-class DotScopeRenderer private constructor() {
+class DotScopeRenderer private constructor(private val shader: DotScopeShader) {
     private var simulation = DotScopeSimulation()
     private var lastFrame: Double? = null
     private val frameMutex = Mutex()
@@ -187,7 +192,6 @@ class DotScopeRenderer private constructor() {
     var isQuiet = false
         private set
 
-    private val shader = RuntimeShader(DotScopeShaders.dotScopeFragment)
     private var grid: DotScopeGrid? = null
     private var field = FloatArray(0)
     private var bitmap: Bitmap? = null
@@ -253,13 +257,11 @@ class DotScopeRenderer private constructor() {
             PerfTrace.section("dot_scope_publish") {
                 pixels?.let { bitmap?.copyPixelsFromBuffer(it) }
                 if (bitmap !== publishedBitmap) {
-                    val input = BitmapShader(checkNotNull(bitmap), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                        .apply { filterMode = BitmapShader.FILTER_MODE_NEAREST }
-                    shader.setInputBuffer("field", input)
+                    shader.bindField(checkNotNull(bitmap))
                     publishedBitmap = bitmap
                 }
-                setUniforms(grid, mode, isDark, state)
-                if (brush == null) brush = ShaderBrush(shader)
+                setUniforms(shader, grid, mode, isDark, state)
+                if (brush == null) brush = shader.brush
             }
             true
         }
@@ -328,7 +330,7 @@ class DotScopeRenderer private constructor() {
         buffer.rewind()
     }
 
-    private fun setUniforms(grid: DotScopeGrid, mode: DotScopeMode, isDark: Boolean, state: FrameState) {
+    private fun setUniforms(shader: DotScopeShader, grid: DotScopeGrid, mode: DotScopeMode, isDark: Boolean, state: FrameState) {
         val palette = DotScopePalette.pearlPalette(isDark)
         val isDictation: Boolean
         val window: FloatArray
@@ -346,17 +348,17 @@ class DotScopeRenderer private constructor() {
             }
         }
         val glow = state.glow
-        shader.setFloatUniform("grid", grid.pitch, grid.columns.toFloat(), grid.rows.toFloat(), grid.scale)
-        shader.setFloatUniform("origin", grid.originX, grid.originY, grid.width, grid.height)
-        shader.setFloatUniform("state", state.live, if (isDark) 1f else 0f, 1f, 1f)
-        shader.setFloatUniform("window", window)
-        shader.setFloatUniform("glow", glow.x, glow.y, state.breath, state.live)
-        shader.setFloatUniform("you", palette.you)
-        shader.setFloatUniform("youCore", palette.youCore)
-        shader.setFloatUniform("agent", if (isDictation) palette.you else palette.agent)
-        shader.setFloatUniform("agentCore", if (isDictation) palette.youCore else palette.agentCore)
-        shader.setFloatUniform("bar", bar)
-        shader.setFloatUniform("shape", shape)
+        shader.setUniform("grid", grid.pitch, grid.columns.toFloat(), grid.rows.toFloat(), grid.scale)
+        shader.setUniform("origin", grid.originX, grid.originY, grid.width, grid.height)
+        shader.setUniform("state", state.live, if (isDark) 1f else 0f, 1f, 1f)
+        shader.setUniform("window", window)
+        shader.setUniform("glow", glow.x, glow.y, state.breath, state.live)
+        shader.setUniform("you", palette.you)
+        shader.setUniform("youCore", palette.youCore)
+        shader.setUniform("agent", if (isDictation) palette.you else palette.agent)
+        shader.setUniform("agentCore", if (isDictation) palette.youCore else palette.agentCore)
+        shader.setUniform("bar", bar)
+        shader.setUniform("shape", shape)
     }
 
     companion object {
@@ -368,6 +370,11 @@ class DotScopeRenderer private constructor() {
         fun prepare() {
             if (prepared) return
             prepared = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) prepareApi33()
+        }
+
+        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+        private fun prepareApi33() {
             Thread { runCatching { RuntimeShader(DotScopeShaders.dotScopeFragment) } }.start()
         }
 
@@ -385,9 +392,14 @@ class DotScopeRenderer private constructor() {
         /** Whether display frame [frame] draws: all of them, or every other one while quiet. */
         fun drawsFrame(isQuiet: Boolean, frame: Long): Boolean = !isQuiet || frame % 2 == 0L
 
-        fun make(): DotScopeRenderer? = runCatching { DotScopeRenderer() }
-            .onFailure { AppLog.voice.error("dot_scope_shader_failed type=${it.javaClass.simpleName}") }
-            .getOrNull()
+        fun make(): DotScopeRenderer? {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                return runCatching { DotScopeRenderer(DotScopeShader(DotScopeShaders.dotScopeFragment)) }
+                    .onFailure { AppLog.voice.error("dot_scope_shader_failed type=${it.javaClass.simpleName}") }
+                    .getOrNull()
+            }
+            return null
+        }
 
         /**
          * A 6.4 s exchange: you speak, a beat, the agent answers, a beat. Each voice is a

@@ -4,10 +4,8 @@ import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.tuning.AnimationTimeScale
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
-import android.graphics.BitmapShader
 import android.graphics.ColorSpace
-import android.graphics.RuntimeShader
-import android.graphics.Shader
+import android.os.Build
 import android.util.Half
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -22,6 +20,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -108,6 +108,10 @@ fun LivingOrbView(config: LivingOrbConfig, modifier: Modifier = Modifier, isHidd
     LaunchedEffect(Unit) { WispOrbTunables.register() }
     val reduceMotion = rememberReduceMotion()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        LivingOrbFallback(config, modifier, isHidden, bloom)
+        return
+    }
     val renderer = remember { WispOrbRenderer.make() } ?: return
     val density = LocalDensity.current.density
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -152,6 +156,31 @@ fun LivingOrbView(config: LivingOrbConfig, modifier: Modifier = Modifier, isHidd
     }
 }
 
+@Composable
+private fun LivingOrbFallback(
+    config: LivingOrbConfig,
+    modifier: Modifier = Modifier,
+    isHidden: Boolean = false,
+    bloom: (() -> LivingOrbBloom?)? = null,
+) {
+    Canvas(modifier.clearAndSetSemantics {}) {
+        if (isHidden) return@Canvas
+        val destination = bloom?.invoke()
+        val middle = destination?.let { Offset(it.center.x * density, it.center.y * density) } ?: center
+        val radius = destination?.let { it.radius * density } ?: min(size.width, size.height) * 0.34f
+        val colors = if (config.isMuted) {
+            listOf(Color(0.62f, 0.65f, 0.70f, 0.75f), Color(0.30f, 0.33f, 0.39f, 0f))
+        } else {
+            listOf(Color(0.90f, 0.93f, 1.0f, 0.90f), Color(0.60f, 0.68f, 0.86f, 0.45f), Color(0.30f, 0.33f, 0.39f, 0f))
+        }
+        drawCircle(
+            brush = Brush.radialGradient(colors = colors, center = middle, radius = radius * 1.5f),
+            radius = radius,
+            center = middle,
+        )
+    }
+}
+
 /**
  * Steps [WispOrbSim] at display rate and draws a frame: [WispOrbCells] lights every LED, then
  * [WispOrbShaders] rasterises the lens. A plain object, one per mounted orb; main thread only.
@@ -159,7 +188,7 @@ fun LivingOrbView(config: LivingOrbConfig, modifier: Modifier = Modifier, isHidd
  * Android: the cell kernel runs on the CPU and its cells reach the shader as a half-float bitmap.
  */
 class WispOrbRenderer private constructor() {
-    private val shader = RuntimeShader(WispOrbShaders.wispOrbFragment)
+    private val shader = WispOrbShader(WispOrbShaders.wispOrbFragment)
     private val sim = WispOrbSim()
     private var columns = 0
     /** Each cell's fast and slow phosphor for both voices, kept between frames. */
@@ -197,8 +226,7 @@ class WispOrbRenderer private constructor() {
         val texture = createBitmap(max(1, 2 * next), max(1, next), Bitmap.Config.RGBA_F16, hasAlpha = true, colorSpace = ColorSpace.get(ColorSpace.Named.EXTENDED_SRGB))
         bitmap = texture
         pixels = ByteBuffer.allocateDirect(max(1, 2 * next) * max(1, next) * 8).order(ByteOrder.nativeOrder())
-        val input = BitmapShader(texture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_NEAREST }
-        shader.setInputBuffer("cells", input)
+        shader.bindCells(texture)
         columns = next
         brush = null
     }
@@ -243,9 +271,9 @@ class WispOrbRenderer private constructor() {
         upload()
         for ((name, slot) in WispOrbShaders.rasterSlots) {
             val o = slot * 4
-            shader.setFloatUniform(name, uniforms.data[o], uniforms.data[o + 1], uniforms.data[o + 2], uniforms.data[o + 3])
+            shader.setUniform(name, uniforms.data[o], uniforms.data[o + 1], uniforms.data[o + 2], uniforms.data[o + 3])
         }
-        if (brush == null) brush = ShaderBrush(shader)
+        if (brush == null) brush = shader.brush
         return true
     }
 
@@ -308,7 +336,12 @@ class WispOrbRenderer private constructor() {
         /** `WISP_TRACE`. */
         const val traceCount = 64
 
-        fun make(): WispOrbRenderer? = runCatching { WispOrbRenderer() }.getOrNull()
+        fun make(): WispOrbRenderer? {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                return runCatching { WispOrbRenderer() }.getOrNull()
+            }
+            return null
+        }
     }
 }
 

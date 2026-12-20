@@ -1,16 +1,26 @@
-# OpenCode Mobile
+# OpenCode Mobile: Huawei/Android fork
 
-The OpenCode apps for iOS and Android, the notification relay, and the packages they share.
+The OpenCode app for Android, adapted for Android 12 (API 31) and HarmonyOS 4.2.
+The iOS app and its release workflow were removed from this fork.
 
 | Folder | What | Stack |
 | --- | --- | --- |
-| [ios/](ios/) | OpenCode for iOS | SwiftUI, TCA, Tuist-style `Project.swift` |
-| [android/](android/) | OpenCode for Android | Kotlin, Jetpack Compose, Gradle |
-| [relay/](relay/) | Notify relay: completion callbacks to APNs and FCM | Cloudflare Worker, Bun |
+| [android/](android/) | OpenCode for Android (Huawei build) | Kotlin, Jetpack Compose, Gradle |
+| [relay/](relay/) | Notify relay: completion callbacks to FCM | Cloudflare Worker, Bun |
 | [packages/voice-logs/](packages/voice-logs/) | Developer voice log sink | TypeScript, Worker |
+
+## Download the APK
+
+Open the [latest GitHub release](https://github.com/argoagentic/opencode-mobile-huawei/releases/latest)
+and install `opencode-android-huawei.apk`. It is the `release` build type (not debug, no `.debug`
+package suffix, R8 minified) for Android 12 and newer.
+
+Install it on the phone or with `adb install -r opencode-android-huawei.apk`. The app package is
+`ai.opencode.mobilecode`. See [android/docs/huawei.md](android/docs/huawei.md) for compatibility
+notes and build commands.
 
 ## Branches and releases
 
-Every change merges to `dev`. Each project ships on its own, from the workflows in
-`.github/workflows`: the apps release from `dev` and are tagged `ios/v*` and `android/v*`. The relay
-deploys its dev stage from `dev`, and the live relay when `production` is fast-forwarded from `dev`.
+`dev` is the default branch. Android changes live under `android/`; the compatibility notes are in
+[android/docs/huawei.md](android/docs/huawei.md). The fork releases APKs from tags named
+`huawei-v*` on GitHub Releases; the upstream Android workflow files remain in `.github/`.

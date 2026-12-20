@@ -15,14 +15,11 @@ import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeTapTarget
 import ai.opencode.feature.composer.ComposerQuote
+import ai.opencode.feature.media.ActivityBackCallback
+import ai.opencode.feature.media.BackCallbackPriority
 import ai.opencode.feature.transcript.user.QuoteCard
 import ai.opencode.feature.transcript.user.QuotePreview
 import ai.opencode.feature.transcript.R as TranscriptR
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -293,18 +290,5 @@ private fun CommentField(field: TextFieldState, saved: String, onSave: () -> Uni
 // In the composer's window the keys hear back first; overlay priority takes it before them.
 @Composable
 private fun CommentPanelBackHandler(enabled: Boolean, onBack: () -> Unit) {
-    val activity = LocalContext.current.findActivity() ?: return
-    val currentOnBack by rememberUpdatedState(onBack)
-    DisposableEffect(activity, enabled) {
-        if (!enabled) return@DisposableEffect onDispose { }
-        val callback = OnBackInvokedCallback { currentOnBack() }
-        activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
-        onDispose { activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback) }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
+    ActivityBackCallback(enabled = enabled, priority = BackCallbackPriority.Overlay, onBack = onBack)
 }

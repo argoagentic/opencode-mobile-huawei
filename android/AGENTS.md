@@ -3,8 +3,9 @@
 <!-- tallow -->
 
 The OpenCode app for Android (Kotlin, Jetpack Compose, Material 3 Expressive).
-Lives in `android/` of github.com/anomalyco/opencode-mobile. Work goes on a feature branch → squash-merged PR
-into `dev`, the default branch.
+Lives in `android/` of github.com/argoagentic/opencode-mobile-huawei (upstream: anomalyco/opencode-mobile).
+Work goes on a feature branch → squash-merged PR into `dev`, the default branch. Huawei/API 31
+compatibility notes are in `docs/huawei.md`.
 CI (`.github/workflows/ci.yml` at the repo root) runs `scripts/check.sh` on every PR and push to `dev` that changes `android/`; such a push to
 `dev` also publishes the debug APK as the `android/dev-latest` pre-release.
 `.github/workflows/android-release.yml` releases `dev` to Google Play at noon and 6 p.m. Central; run it
@@ -14,8 +15,8 @@ by hand to release sooner (`gh workflow run android-release.yml --ref dev -f bum
 
 - The app started as a port of the iOS app, and most of its code still mirrors it. Android may
   differ from iOS where that makes it a better Android app (for example, translations).
-- iOS repo: `../ios` (read-only; never modify it). When porting or
-  comparing, read the Swift, not just the docs: docs drift, the code doesn't.
+- iOS sources are not part of this fork. When porting or comparing against the upstream iOS app,
+  read the Swift, not just the docs: docs drift, the code doesn't.
 - Ported code keeps iOS type and function names where they still make sense, so the two
   codebases diff side by side. Copy keeps one voice: the same UI vocabulary, “Couldn’t …” error
   copy with the typographic apostrophe, and Title Case rules.

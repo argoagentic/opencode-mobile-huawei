@@ -6,6 +6,7 @@ import ai.opencode.core.dependencies.dependency
 import android.app.LocaleConfig
 import android.app.LocaleManager
 import android.icu.util.ULocale
+import android.os.Build
 import android.os.LocaleList
 import java.text.Normalizer
 import java.util.Locale
@@ -27,31 +28,43 @@ class AppLanguageClient(
     companion object Key : DependencyKey<AppLanguageClient> {
         override val liveValue: AppLanguageClient by lazy {
             val context = dependency(AppContext)
-            val manager = context.getSystemService(LocaleManager::class.java)
-            AppLanguageClient(
-                supported = {
-                    val locales = LocaleConfig(context).supportedLocales
-                    val list = mutableListOf<Locale>()
-                    if (locales != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val manager = context.getSystemService(LocaleManager::class.java)
+                AppLanguageClient(
+                    supported = {
+                        val locales = LocaleConfig(context).supportedLocales
+                        val list = mutableListOf<Locale>()
+                        if (locales != null) {
+                            for (index in 0 until locales.size()) list.add(locales.get(index))
+                        }
+                        list
+                    },
+                    current = {
+                        val locales = manager.applicationLocales
+                        if (locales.isEmpty) null else locales.get(0)
+                    },
+                    systemLocales = {
+                        val locales = manager.systemLocales
+                        val list = mutableListOf<Locale>()
                         for (index in 0 until locales.size()) list.add(locales.get(index))
-                    }
-                    list
-                },
-                current = {
-                    val locales = manager.applicationLocales
-                    if (locales.isEmpty) null else locales.get(0)
-                },
-                systemLocales = {
-                    val locales = manager.systemLocales
-                    val list = mutableListOf<Locale>()
-                    for (index in 0 until locales.size()) list.add(locales.get(index))
-                    if (list.isEmpty()) list.add(Locale.getDefault())
-                    list
-                },
-                set = { locale ->
-                    manager.applicationLocales = if (locale == null) LocaleList.getEmptyLocaleList() else LocaleList(locale)
-                },
-            )
+                        if (list.isEmpty()) list.add(Locale.getDefault())
+                        list
+                    },
+                    set = { locale ->
+                        manager.applicationLocales = if (locale == null) LocaleList.getEmptyLocaleList() else LocaleList(locale)
+                    },
+                )
+            } else {
+                AppLanguageClient(
+                    supported = { emptyList() },
+                    current = { null },
+                    systemLocales = {
+                        val locales = context.resources.configuration.locales
+                        List(locales.size()) { locales.get(it) }.ifEmpty { listOf(Locale.getDefault()) }
+                    },
+                    set = {},
+                )
+            }
         }
         override val testValue: AppLanguageClient = AppLanguageClient()
     }
