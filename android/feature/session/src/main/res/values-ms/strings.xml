@@ -138,6 +138,7 @@
     <string name="session_message_placeholder">Mesej</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Kembali ke sesi utama</string>
+    <string name="session_subagent_main_session">Sesi utama</string>
     <string name="session_header_open_from_catch_up_label">Buka sesi dan keluar daripada ikuti perkembangan</string>
     <string name="session_header_show_details_label">Tunjukkan butiran sesi</string>
     <string name="session_header_idle_description">Melahu</string>
@@ -296,6 +297,9 @@
     <string name="session_starter_project_purpose">Apa fungsi projek ini?</string>
     <string name="session_starter_code_tour">Terangkan kod ini secara ringkas</string>
     <string name="session_starter_recent_changes">Apa yang berubah di sini baru-baru ini?</string>
+    <string name="session_starter_get_set_up">Bantu saya sediakan OpenCode</string>
+    <string name="session_starter_what_can_you_do">Apa yang boleh anda bantu saya?</string>
+    <string name="session_starter_organize_plan">Bantu saya susun senarai atau rancangan</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Tidak dapat menyegarkan output</string>

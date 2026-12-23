@@ -144,6 +144,7 @@
     <string name="session_message_placeholder">Сообщение</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Вернуться к основной сессии</string>
+    <string name="session_subagent_main_session">Основная сессия</string>
     <string name="session_header_open_from_catch_up_label">Открыть сессию и выйти из обзора обновлений</string>
     <string name="session_header_show_details_label">Показать сведения о сессии</string>
     <string name="session_header_idle_description">Бездействует</string>
@@ -326,6 +327,9 @@
     <string name="session_starter_project_purpose">Что делает этот проект?</string>
     <string name="session_starter_code_tour">Кратко расскажи, как устроен код</string>
     <string name="session_starter_recent_changes">Что здесь недавно изменилось?</string>
+    <string name="session_starter_get_set_up">Помоги настроить OpenCode</string>
+    <string name="session_starter_what_can_you_do">Чем ты можешь помочь?</string>
+    <string name="session_starter_organize_plan">Помоги составить список или план</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Не удалось обновить вывод</string>

@@ -142,6 +142,7 @@
     <string name="session_message_placeholder">Mensaje</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Volver a la sesión principal</string>
+    <string name="session_subagent_main_session">Sesión principal</string>
     <string name="session_header_open_from_catch_up_label">Abrir la sesión y salir de «Ponerse al día»</string>
     <string name="session_header_show_details_label">Mostrar detalles de la sesión</string>
     <string name="session_header_idle_description">En reposo</string>
@@ -316,6 +317,9 @@
     <string name="session_starter_project_purpose">¿Qué hace este proyecto?</string>
     <string name="session_starter_code_tour">Explícame brevemente el código</string>
     <string name="session_starter_recent_changes">¿Qué ha cambiado aquí últimamente?</string>
+    <string name="session_starter_get_set_up">Ayúdame a configurar OpenCode</string>
+    <string name="session_starter_what_can_you_do">¿En qué me puedes ayudar?</string>
+    <string name="session_starter_organize_plan">Ayúdame a organizar una lista o un plan</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">No se pudo actualizar la salida</string>

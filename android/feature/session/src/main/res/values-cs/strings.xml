@@ -144,6 +144,7 @@
     <string name="session_message_placeholder">Zpráva</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Zpět k hlavní relaci</string>
+    <string name="session_subagent_main_session">Hlavní relace</string>
     <string name="session_header_open_from_catch_up_label">Otevřít relaci a opustit přehled novinek</string>
     <string name="session_header_show_details_label">Zobrazit podrobnosti relace</string>
     <string name="session_header_idle_description">Nečinná</string>
@@ -326,6 +327,9 @@
     <string name="session_starter_project_purpose">K čemu tento projekt slouží?</string>
     <string name="session_starter_code_tour">Stručně mě proveď kódem</string>
     <string name="session_starter_recent_changes">Co se tu v poslední době změnilo?</string>
+    <string name="session_starter_get_set_up">Pomoz mi s nastavením OpenCode</string>
+    <string name="session_starter_what_can_you_do">S čím mi můžeš pomoct?</string>
+    <string name="session_starter_organize_plan">Pomoz mi uspořádat seznam nebo plán</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Nepodařilo se obnovit výstup</string>

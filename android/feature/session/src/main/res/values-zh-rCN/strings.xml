@@ -138,6 +138,7 @@
     <string name="session_message_placeholder">消息</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">返回主会话</string>
+    <string name="session_subagent_main_session">主会话</string>
     <string name="session_header_open_from_catch_up_label">打开会话并退出动态浏览</string>
     <string name="session_header_show_details_label">显示会话详情</string>
     <string name="session_header_idle_description">空闲</string>
@@ -296,6 +297,9 @@
     <string name="session_starter_project_purpose">这个项目是做什么的？</string>
     <string name="session_starter_code_tour">带我快速了解一下代码</string>
     <string name="session_starter_recent_changes">最近有哪些改动？</string>
+    <string name="session_starter_get_set_up">帮我设置 OpenCode</string>
+    <string name="session_starter_what_can_you_do">你能帮我做什么？</string>
+    <string name="session_starter_organize_plan">帮我整理一份清单或计划</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">无法刷新输出</string>

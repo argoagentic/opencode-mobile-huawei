@@ -142,6 +142,7 @@
     <string name="session_message_placeholder">Порука</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Назад на главну сесију</string>
+    <string name="session_subagent_main_session">Главна сесија</string>
     <string name="session_header_open_from_catch_up_label">Отвори сесију и изађи из прегледа новости</string>
     <string name="session_header_show_details_label">Прикажи детаље сесије</string>
     <string name="session_header_idle_description">Мирује</string>
@@ -316,6 +317,9 @@
     <string name="session_starter_project_purpose">Чему служи овај пројекат?</string>
     <string name="session_starter_code_tour">Укратко ме проведи кроз код</string>
     <string name="session_starter_recent_changes">Шта се овде недавно променило?</string>
+    <string name="session_starter_get_set_up">Помози ми да подесим OpenCode</string>
+    <string name="session_starter_what_can_you_do">У чему можеш да ми помогнеш?</string>
+    <string name="session_starter_organize_plan">Помози ми да организујем листу или план</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Освежавање излаза није успело</string>

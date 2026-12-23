@@ -142,6 +142,7 @@
     <string name="session_message_placeholder">Messaggio</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Torna alla sessione principale</string>
+    <string name="session_subagent_main_session">Sessione principale</string>
     <string name="session_header_open_from_catch_up_label">Apri la sessione ed esci da Mettiti in pari</string>
     <string name="session_header_show_details_label">Mostra dettagli della sessione</string>
     <string name="session_header_idle_description">In attesa</string>
@@ -316,6 +317,9 @@
     <string name="session_starter_project_purpose">A cosa serve questo progetto?</string>
     <string name="session_starter_code_tour">Fammi una breve panoramica del codice</string>
     <string name="session_starter_recent_changes">Cosa è cambiato qui di recente?</string>
+    <string name="session_starter_get_set_up">Aiutami a configurare OpenCode</string>
+    <string name="session_starter_what_can_you_do">In cosa puoi aiutarmi?</string>
+    <string name="session_starter_organize_plan">Aiutami a organizzare una lista o un piano</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Impossibile aggiornare l\'output</string>

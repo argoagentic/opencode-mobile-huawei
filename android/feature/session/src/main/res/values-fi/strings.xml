@@ -140,6 +140,7 @@
     <string name="session_message_placeholder">Viesti</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Takaisin pääistuntoon</string>
+    <string name="session_subagent_main_session">Pääistunto</string>
     <string name="session_header_open_from_catch_up_label">Avaa istunto ja lopeta läpikäynti</string>
     <string name="session_header_show_details_label">Näytä istunnon tiedot</string>
     <string name="session_header_idle_description">Toimeton</string>
@@ -306,6 +307,9 @@
     <string name="session_starter_project_purpose">Mitä tämä projekti tekee?</string>
     <string name="session_starter_code_tour">Esittele koodi lyhyesti</string>
     <string name="session_starter_recent_changes">Mitä täällä on viime aikoina muutettu?</string>
+    <string name="session_starter_get_set_up">Auta ottamaan OpenCode käyttöön</string>
+    <string name="session_starter_what_can_you_do">Missä voit auttaa minua?</string>
+    <string name="session_starter_organize_plan">Auta jäsentämään lista tai suunnitelma</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Tulosteen päivitys epäonnistui</string>

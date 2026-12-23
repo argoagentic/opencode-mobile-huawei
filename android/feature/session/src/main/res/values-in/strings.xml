@@ -138,6 +138,7 @@
     <string name="session_message_placeholder">Pesan</string>
     <!-- Session header -->
     <string name="session_back_to_main_description">Kembali ke sesi utama</string>
+    <string name="session_subagent_main_session">Sesi utama</string>
     <string name="session_header_open_from_catch_up_label">Buka sesi dan keluar dari tinjauan pembaruan</string>
     <string name="session_header_show_details_label">Tampilkan detail sesi</string>
     <string name="session_header_idle_description">Siaga</string>
@@ -296,6 +297,9 @@
     <string name="session_starter_project_purpose">Apa fungsi proyek ini?</string>
     <string name="session_starter_code_tour">Jelaskan kode ini secara singkat</string>
     <string name="session_starter_recent_changes">Apa yang baru berubah di sini?</string>
+    <string name="session_starter_get_set_up">Bantu saya menyiapkan OpenCode</string>
+    <string name="session_starter_what_can_you_do">Apa yang bisa Anda bantu?</string>
+    <string name="session_starter_organize_plan">Bantu saya menyusun daftar atau rencana</string>
 
     <!-- Shell output -->
     <string name="session_shell_refresh_failed">Gagal menyegarkan keluaran</string>
