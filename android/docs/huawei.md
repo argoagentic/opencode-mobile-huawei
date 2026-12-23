@@ -4,6 +4,18 @@ This fork runs OpenCode Android on Android 12 (API 31), including Huawei phones 
 without Google Play services. The minimum SDK was lowered from 33 to 31 in
 `build-logic/src/main/kotlin/OpenCodePlugins.kt`.
 
+Current release: `0.9.15-huawei.1` (versionCode `9151`, package `ai.opencode.mobilecode`,
+minSdk 31, targetSdk 37).
+
+## What changed in 0.9.15-huawei.1
+
+- Android client synced with upstream 0.9.15: reported hostnames from `GET /api/info`, server
+  switching and pairing updates, transcript/event decoding fixes, and updated translations.
+- All Android 12 / API 31 fallbacks below are kept from `0.8.30-huawei.1`.
+- Release APK (`isDebuggable = false`, R8 minified, no `.debug` suffix) is signed with the same
+  local sideload certificate as `0.8.30-huawei.1`, so it installs over that version and keeps its
+  data.
+
 ## Compatibility changes below API 33
 
 - Haptics: `VibrationAttributes.createForUsage` and `Vibrator.vibrate(effect, attributes)` exist
@@ -69,18 +81,31 @@ The ready-to-install APK is attached to the GitHub release:
 https://github.com/argoagentic/opencode-mobile-huawei/releases/latest/download/opencode-android-huawei.apk
 ```
 
+`0.9.15-huawei.1` SHA-256:
+`B42867723079E2BDCA653272C2BCA4DD637DC6E19CC42752B3E5CBF5CC93AB1D`.
+
 Build locally with JDK 17 and Android SDK platform 37.1:
 
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17.0.20.1+1"
+$env:OC_VERSION_NAME = "0.9.15-huawei.1"
+$env:OC_VERSION_CODE = "9151"
 cd android
-.\gradlew.bat :app:assembleDebug --console=plain
+.\gradlew.bat :app:assembleRelease --console=plain
 ```
 
-The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. For a non-debug build run
-`.\gradlew.bat :app:assembleRelease`, then sign `app/build/outputs/apk/release/app-release-unsigned.apk`
-with `apksigner` before installing. The release APK on GitHub Releases is built that way
-(`isDebuggable = false`, R8 minified) and signed locally for sideloading. The upstream
-`android-release.yml` Google Play publishing workflow is unchanged and is not used by this fork.
+The release build is `app/build/outputs/apk/release/app-release-unsigned.apk`. Align and sign it
+for sideloading with `zipalign` and `apksigner` before installing:
+
+```powershell
+zipalign -p -f 4 app-release-unsigned.apk app-release-aligned.apk
+apksigner sign --ks "$env:USERPROFILE\.android\debug.keystore" --ks-pass pass:android `
+  --key-pass pass:android --ks-key-alias androiddebugkey `
+  --v4-signing-enabled true --out opencode-android-huawei.apk app-release-aligned.apk
+```
+
+The release APK on GitHub Releases is built that way (`isDebuggable = false`, R8 minified, no
+`.debug` package suffix) and signed locally for sideloading. The upstream `android-release.yml`
+Google Play publishing workflow is unchanged and is not used by this fork.

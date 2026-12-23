@@ -12,7 +12,8 @@ Install the `release` APK from the
 [latest GitHub release](https://github.com/argoagentic/opencode-mobile-huawei/releases/latest):
 [opencode-android-huawei.apk](https://github.com/argoagentic/opencode-mobile-huawei/releases/latest/download/opencode-android-huawei.apk).
 It runs on Android 12 or newer, installs as `ai.opencode.mobilecode` (not the `.debug` package),
-and is built with R8 minification.
+and is built with R8 minification. Current version: `0.9.15-huawei.1` (versionCode `9151`,
+SHA-256 `B42867723079E2BDCA653272C2BCA4DD637DC6E19CC42752B3E5CBF5CC93AB1D`).
 
 1. Open the APK link on the phone.
 2. Allow installing apps from the browser when Android asks, then tap **Install**.

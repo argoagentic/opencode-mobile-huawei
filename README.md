@@ -13,7 +13,8 @@ The iOS app and its release workflow were removed from this fork.
 
 Open the [latest GitHub release](https://github.com/argoagentic/opencode-mobile-huawei/releases/latest)
 and install `opencode-android-huawei.apk`. It is the `release` build type (not debug, no `.debug`
-package suffix, R8 minified) for Android 12 and newer.
+package suffix, R8 minified) for Android 12 and newer. Current version: `0.9.15-huawei.1`
+(versionCode `9151`, SHA-256 `B42867723079E2BDCA653272C2BCA4DD637DC6E19CC42752B3E5CBF5CC93AB1D`).
 
 Install it on the phone or with `adb install -r opencode-android-huawei.apk`. The app package is
 `ai.opencode.mobilecode`. See [android/docs/huawei.md](android/docs/huawei.md) for compatibility

@@ -1,6 +1,7 @@
 # Parity tracking
 
-The Android app started as a port of the iOS app (`../ios`) and may now
+The iOS app and the upstream `scripts/ios-sync.py` helper are not included in this fork; these
+tables remain as the porting reference from upstream. The Android app started as a port of the iOS app (`../ios`) and may now
 differ from it on purpose. These files map each iOS source file to its Android counterpart, so a
 change on one side can be compared with the other. When comparing, read the Swift; iOS docs drift.
 
